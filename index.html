@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Step</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Your Step">
+<style>
+html,body{margin:0;height:100%;background:linear-gradient(#8fd3f4,#fdf6d8);font-family:sans-serif;color:#2e7d32}
+.c{height:100%;display:flex;align-items:center;justify-content:center;font-size:18px}
+</style>
+</head>
+<body>
+<div class="c"><p id="msg">読み込み中…</p></div>
+<script>
+fetch('version.json',{cache:'no-store'})
+.then(function(r){return r.json();})
+.then(function(v){location.replace(v.path);})
+.catch(function(){document.getElementById('msg').textContent='読み込めませんた。通信を確認して開き直して開き直して開き直してぐさい。';});
+</script>
+</body>
+</html>
