@@ -120,7 +120,55 @@
               });
             };
 
-      document.body.appendChild(script);
+      // jw-boot v7.53：起動のたびに version.json（キャッシュなし）の最新版の Build を、このページのアドレスのまま読む（保存の場所は変わらない）。
+      (function () {
+        var OWN = "";
+        var path = location.pathname;
+        var m = path.match(/^(.*\/)(v?\d+(?:\.\d+)+)\/(?:index\.html)?$/);
+        var dir = path.replace(/[^\/]*$/, "");
+        var root = m ? m[1] : dir;
+        var own = dir + OWN;
+        var pinned = /[?&]pin(?:[=&]|$)/.test(location.search);
+        var loaded = null, checking = false, lastCheck = 0;
+        function latest() {
+          return new Promise(function (resolve) {
+            var done = false;
+            function end(v) { if (!done) { done = true; resolve(v); } }
+            setTimeout(function () { end(null); }, 5000);
+            try {
+              fetch(root + "version.json?t=" + Date.now(), { cache: "no-store" })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (v) { end(v && typeof v.path === "string" && /^v?\d+(?:\.\d+)+\/$/.test(v.path) ? root + v.path : null); })
+                .catch(function () { end(null); });
+            } catch (e) { end(null); }
+          });
+        }
+        function start(base) {
+          loaded = base;
+          config.dataUrl = base + "Build/WebGL.data.unityweb";
+          config.frameworkUrl = base + "Build/WebGL.framework.js.unityweb";
+          config.codeUrl = base + "Build/WebGL.wasm.unityweb";
+          config.streamingAssetsUrl = base + "StreamingAssets";
+          script.src = base + "Build/WebGL.loader.js";
+          document.documentElement.setAttribute("data-jw-build", base);
+          document.body.appendChild(script);
+        }
+        function recheck() {
+          if (pinned || !loaded || checking || Date.now() - lastCheck < 15000) return;
+          checking = true; lastCheck = Date.now();
+          latest().then(function (b) {
+            checking = false;
+            if (!b || b === loaded) return;
+            var key = "jw.reloadedFor";
+            try { if (sessionStorage.getItem(key) === b) return; sessionStorage.setItem(key, b); } catch (e) {}
+            location.reload();
+          });
+        }
+        document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") recheck(); });
+        window.addEventListener("pageshow", function (e) { if (e.persisted) { lastCheck = 0; recheck(); } });
+        if (pinned) start(own);
+        else { lastCheck = Date.now(); latest().then(function (b) { start(b || own); }); }
+      })();
 
     </script>
   </body>
